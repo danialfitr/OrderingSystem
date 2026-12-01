@@ -1,0 +1,242 @@
+"""Flask pages and JSON endpoints for restaurant tables and orders."""
+
+import logging
+from datetime import date, datetime
+from decimal import Decimal
+
+from flask import Flask, jsonify, render_template, request, session
+from mysql.connector import Error as MySQL_Error
+
+from . import auth, billing_service, menu_service, order_service
+from .auth import require_role
+from .config import SECRET_KEY, SESSION_COOKIE_SECURE
+from .db import fetch_all
+
+app = Flask(__name__, template_folder="../templates", static_folder="../static")
+app.config.update(
+    SECRET_KEY=SECRET_KEY,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=SESSION_COOKIE_SECURE,
+)
+
+
+def _json_value(value):
+    """Convert database Decimal and datetime values to JSON-safe values."""
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat(sep=" ", timespec="seconds") if isinstance(value, datetime) else value.isoformat()
+    if isinstance(value, dict):
+        return {key: _json_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_value(item) for item in value]
+    return value
+
+
+def _json_body():
+    """Require a JSON object request body."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        raise ValueError("Send the request as a JSON object.")
+    return payload
+
+
+def _signed_in_user():
+    return session.get("staff")
+
+
+def _manager():
+    return require_role(_signed_in_user(), ("manager",))
+
+
+def _staff():
+    return require_role(_signed_in_user(), ("cashier", "manager"))
+
+
+@app.errorhandler(ValueError)
+def handle_input_error(error):
+    return jsonify({"error": str(error)}), 400
+
+
+@app.errorhandler(PermissionError)
+def handle_permission_error(error):
+    return jsonify({"error": str(error)}), 401
+
+
+@app.errorhandler(MySQL_Error)
+def handle_database_error(error):
+    app.logger.error("Database operation failed: %s", error)
+    return jsonify({"error": "Database unavailable or operation failed. Check MariaDB and database settings."}), 503
+
+
+@app.get("/")
+def home():
+    return render_template("index.html")
+
+
+@app.get("/api/me")
+def current_staff():
+    staff = _signed_in_user()
+    if staff is None:
+        return jsonify({"staff": None})
+    return jsonify({"staff": staff})
+
+
+@app.post("/api/login")
+def login():
+    payload = _json_body()
+    user = auth.authenticate(payload.get("username"), payload.get("password"))
+    if user is None:
+        return jsonify({"error": "Username or password is incorrect."}), 401
+    session.clear()
+    session["staff"] = user
+    return jsonify({"staff": user})
+
+
+@app.post("/api/logout")
+def logout():
+    session.clear()
+    return jsonify({"staff": None})
+
+
+@app.get("/api/tables")
+def tables():
+    return jsonify({"tables": _json_value(order_service.get_tables())})
+
+
+@app.get("/api/menu")
+def menu():
+    category_value = request.args.get("category_id")
+    category_id = None
+    if category_value:
+        category_id = menu_service.validate_category_id(category_value)
+    include_unavailable = request.args.get("include_unavailable") == "1"
+    if include_unavailable:
+        _manager()
+    categories = menu_service.get_categories()
+    items = menu_service.get_menu_items(category_id, available_only=not include_unavailable)
+    return jsonify({"categories": _json_value(categories), "items": _json_value(items)})
+
+
+@app.get("/api/order")
+def active_order():
+    table_number = request.args.get("table_number")
+    if table_number is None:
+        raise ValueError("Select a table number.")
+    return jsonify(_json_value(order_service.get_active_order(table_number)))
+
+
+@app.get("/api/orders/active")
+def active_orders():
+    _manager()
+    statuses = ("Pending", "Preparing", "Served")
+    placeholders = ", ".join(["%s"] * len(statuses))
+    orders = fetch_all(
+        "SELECT o.order_id, o.status, o.total, o.created_at, "
+        "t.table_number FROM orders AS o "
+        "JOIN restaurant_tables AS t ON t.table_id = o.table_id "
+        f"WHERE o.status IN ({placeholders}) ORDER BY o.created_at, o.order_id",
+        statuses,
+    )
+    return jsonify({"orders": _json_value(orders)})
+
+
+@app.post("/api/order/items")
+def add_order_item():
+    payload = _json_body()
+    table_number = payload.get("table_number")
+    item_id = payload.get("item_id")
+    quantity = payload.get("quantity", 1)
+    result = order_service.add_item(table_number, item_id, quantity)
+    return jsonify(_json_value(result))
+
+
+@app.patch("/api/order/items/<int:order_item_id>")
+def change_order_item(order_item_id):
+    payload = _json_body()
+    if "quantity" not in payload:
+        raise ValueError("Quantity is required.")
+    return jsonify(_json_value(order_service.update_item(order_item_id, payload["quantity"])))
+
+
+@app.delete("/api/order/items/<int:order_item_id>")
+def delete_order_item(order_item_id):
+    return jsonify(_json_value(order_service.remove_item(order_item_id)))
+
+
+@app.delete("/api/orders/<int:order_id>")
+def cancel_order(order_id):
+    _manager()
+    return jsonify(order_service.cancel_order(order_id))
+
+
+@app.post("/api/orders/<int:order_id>/pay")
+def pay_order(order_id):
+    _staff()
+    payload = _json_body()
+    if "cash_paid" not in payload:
+        raise ValueError("Cash paid is required.")
+    payment = billing_service.pay_order(order_id, payload["cash_paid"])
+    details = billing_service.get_order_bill(order_id)
+    return jsonify(
+        _json_value(
+            {
+                "payment": payment,
+                "order": details["order"],
+                "items": details["items"],
+                "bill": details["bill"],
+            }
+        )
+    )
+
+
+@app.patch("/api/orders/<int:order_id>/status")
+def change_order_status(order_id):
+    _manager()
+    payload = _json_body()
+    if "status" not in payload:
+        raise ValueError("Order status is required.")
+    return jsonify(order_service.update_order_status(order_id, payload["status"]))
+
+
+@app.post("/api/menu/items")
+def create_menu_item():
+    _manager()
+    payload = _json_body()
+    item_id = menu_service.create_menu_item(
+        payload.get("name"), payload.get("category_id"), payload.get("price")
+    )
+    return jsonify({"item_id": item_id}), 201
+
+
+@app.patch("/api/menu/items/<int:item_id>")
+def edit_menu_item(item_id):
+    _manager()
+    payload = _json_body()
+    menu_service.update_menu_item(
+        item_id, payload.get("name"), payload.get("category_id"), payload.get("price")
+    )
+    return jsonify({"item_id": item_id, "updated": True})
+
+
+@app.patch("/api/menu/items/<int:item_id>/availability")
+def change_menu_availability(item_id):
+    _manager()
+    payload = _json_body()
+    if "is_available" not in payload:
+        raise ValueError("Availability is required.")
+    menu_service.set_item_availability(item_id, payload["is_available"])
+    return jsonify({"item_id": item_id, "is_available": payload["is_available"]})
+
+
+@app.delete("/api/menu/items/<int:item_id>")
+def delete_menu_item(item_id):
+    _manager()
+    menu_service.delete_menu_item(item_id)
+    return jsonify({"item_id": item_id, "deleted": True})
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    app.run(host="127.0.0.1", port=5000, debug=True)
