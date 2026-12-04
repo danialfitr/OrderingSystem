@@ -183,6 +183,7 @@ h1, h2, h3, p { margin-top: 0; }
 .quantity-control button:hover:not(:disabled) { color: var(--accent); border-color: #edc6a9; background: #fff6ef; }
 .quantity-control button:disabled { color: #c6c4be; cursor: not-allowed; }
 .quantity-control span { min-width: 10px; color: #565a57; text-align: center; font-size: 9px; font-weight: 700; }
+.item-note { width: 100%; margin-top: 7px; padding: 6px 8px; border: 1px solid #e7e2da; border-radius: 6px; background: #fffefa; font-size: 10px; }
 .bill-section { padding-top: 11px; border-top: 1px dashed #e6dfd5; }
 .bill-line { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; color: #777a76; font-size: 9px; }
 .bill-line > strong { color: #505451; font-size: 9px; font-weight: 600; }

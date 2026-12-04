@@ -241,6 +241,44 @@ def update_item(order_item_id, quantity):
     return get_active_order(table_number)
 
 
+def update_item_note(order_item_id, note):
+    """Save the customer's request for one line; blank text clears it."""
+    order_item_id = _positive_integer(order_item_id, "Order item ID", 2147483647)
+    if not isinstance(note, str) or len(note.strip()) > 200:
+        raise OrderError("Note must be text of at most 200 characters.")
+    with transaction() as connection:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                "SELECT o.table_id FROM order_items AS oi "
+                "JOIN orders AS o ON o.order_id = oi.order_id "
+                "WHERE oi.order_item_id = %s",
+                (order_item_id,),
+            )
+            target = cursor.fetchone()
+            if target is None:
+                raise OrderError("Order item was not found.")
+            _lock_table_id(cursor, target["table_id"])
+            cursor.execute(
+                "SELECT o.status FROM order_items AS oi "
+                "JOIN orders AS o ON o.order_id = oi.order_id "
+                "WHERE oi.order_item_id = %s FOR UPDATE",
+                (order_item_id,),
+            )
+            line = cursor.fetchone()
+            if line is None:
+                raise OrderError("Order item was not found.")
+            if line["status"] not in ("Pending", "Preparing"):
+                raise OrderError("Notes can only be changed before the order is served.")
+            cursor.execute(
+                "UPDATE order_items SET note = %s WHERE order_item_id = %s",
+                (note.strip() or None, order_item_id),
+            )
+        finally:
+            cursor.close()
+    return {"order_item_id": order_item_id, "note": note.strip()}
+
+
 def remove_item(order_item_id):
     """Remove a line and cancel an order if its final item was removed."""
     order_item_id = _positive_integer(order_item_id, "Order item ID", 2147483647)

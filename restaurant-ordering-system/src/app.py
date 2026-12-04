@@ -160,6 +160,14 @@ def change_order_item(order_item_id):
     return jsonify(_json_value(order_service.update_item(order_item_id, payload["quantity"])))
 
 
+@app.patch("/api/order/items/<int:order_item_id>/note")
+def change_order_item_note(order_item_id):
+    payload = _json_body()
+    if "note" not in payload:
+        raise ValueError("Note is required.")
+    return jsonify(order_service.update_item_note(order_item_id, payload["note"]))
+
+
 @app.delete("/api/order/items/<int:order_item_id>")
 def delete_order_item(order_item_id):
     return jsonify(_json_value(order_service.remove_item(order_item_id)))

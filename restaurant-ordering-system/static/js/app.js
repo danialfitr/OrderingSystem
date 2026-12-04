@@ -151,6 +151,7 @@ function renderOrder() {
               <button type="button" data-step="1" data-line="${item.order_item_id}" ${item.quantity >= 50 ? "disabled" : ""} aria-label="Increase quantity">+</button>
             </div><strong>${money(item.line_total)}</strong>
           </div>
+          <input class="item-note" type="text" maxlength="200" data-note="${item.order_item_id}" value="${escapeHTML(item.note)}" placeholder="Note: e.g. no chilli, extra egg" aria-label="Note for ${escapeHTML(item.name)}" ${state.order?.status === "Served" ? "disabled" : ""}>
         </div>
       </article>`).join("");
   }
@@ -283,7 +284,7 @@ function updateStaffUi() {
 function receiptMarkup(data) {
   const order = data.order;
   const bill = data.bill;
-  const items = data.items.map((item) => `<div class="receipt-line"><span>${escapeHTML(item.name)} × ${item.quantity}</span><strong>${money(item.line_total)}</strong></div>`).join("");
+  const items = data.items.map((item) => `<div class="receipt-line"><span>${escapeHTML(item.name)} × ${item.quantity}${item.note ? `<br><small>Note: ${escapeHTML(item.note)}</small>` : ""}</span><strong>${money(item.line_total)}</strong></div>`).join("");
   return `<div class="receipt-meta"><span>Order number</span><strong>#${order.order_id}</strong></div>
     <div class="receipt-meta"><span>Table</span><strong>${state.selectedTable}</strong></div>
     <div class="receipt-meta"><span>Paid at</span><strong>${escapeHTML(order.paid_at || "")}</strong></div>
@@ -386,6 +387,24 @@ document.querySelector("#cart-items").addEventListener("click", async (event) =>
       });
       setCurrentOrder(updated);
     }
+  } catch (error) {
+    toast(error.message, true);
+  }
+});
+
+// Saved when the staff presses Enter or clicks elsewhere. The cart is not redrawn,
+// so the next button click is not lost.
+document.querySelector("#cart-items").addEventListener("change", async (event) => {
+  const input = event.target.closest("[data-note]");
+  if (!input) return;
+  try {
+    const saved = await api(`/api/order/items/${input.dataset.note}/note`, {
+      method: "PATCH",
+      body: JSON.stringify({ note: input.value })
+    });
+    const line = state.items.find((item) => item.order_item_id === saved.order_item_id);
+    if (line) line.note = saved.note;
+    toast("Note saved.");
   } catch (error) {
     toast(error.message, true);
   }

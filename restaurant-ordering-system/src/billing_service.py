@@ -47,7 +47,7 @@ def get_order_bill(order_id):
         raise BillingError("Order was not found.")
     items = fetch_all(
         "SELECT oi.order_item_id, oi.item_id, mi.name, oi.quantity, "
-        "oi.unit_price, oi.line_total FROM order_items AS oi "
+        "oi.unit_price, oi.line_total, oi.note FROM order_items AS oi "
         "JOIN menu_items AS mi ON mi.item_id = oi.item_id "
         "WHERE oi.order_id = %s ORDER BY oi.order_item_id",
         (order_id,),
