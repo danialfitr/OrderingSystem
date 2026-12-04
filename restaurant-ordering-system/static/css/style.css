@@ -135,6 +135,8 @@ h1, h2, h3, p { margin-top: 0; }
 .food-art-2 { background: linear-gradient(140deg, #eaf2e9, #fbf8f2); }
 .food-art-3 { background: linear-gradient(140deg, #f4e7e0, #fbf8f2); }
 .availability-ribbon { position: absolute; right: 7px; bottom: 7px; padding: 4px 6px; color: #fff; border-radius: 4px; background: #777b76; font-size: 8px; font-weight: 700; }
+.item-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cart-item-art { position: relative; }
 .menu-card-body { padding: 11px 11px 10px; }
 .item-meta { display: flex; justify-content: space-between; color: #a17b58; font-size: 8px; font-weight: 700; }
 .item-meta code { color: #a5a49e; font: 8px "DM Sans", sans-serif; }

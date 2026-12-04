@@ -30,6 +30,14 @@ const svgFor = (categoryId, itemName) => {
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character]);
+// Photo file name comes from the item name: "Nasi Lemak" -> nasi-lemak.jpg
+const photoFor = (itemName) => {
+  const slug = itemName.toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return `<img class="item-photo" src="/static/images/${slug}.jpg" alt="${itemName}">`;
+};
 const money = (value) => `RM ${Number(value || 0).toFixed(2)}`;
 
 async function api(path, options = {}) {
@@ -100,7 +108,7 @@ function renderMenu() {
   document.querySelector("#menu-empty").hidden = items.length > 0;
   document.querySelector("#menu-grid").innerHTML = items.map((item, index) => `
     <article class="menu-card${item.is_available ? "" : " is-unavailable"}" style="--card-index:${index}">
-      <div class="food-art food-art-${item.category_id}">${svgFor(item.category_id, item.name)}
+      <div class="food-art food-art-${item.category_id}">${svgFor(item.category_id, item.name)}${photoFor(item.name)}
         ${item.is_available ? "" : '<span class="availability-ribbon">Unavailable</span>'}
       </div>
       <div class="menu-card-body">
@@ -132,7 +140,7 @@ function renderOrder() {
   } else {
     cart.innerHTML = state.items.map((item) => `
       <article class="cart-item">
-        <div class="cart-item-art">${svgFor(1, item.name)}</div>
+        <div class="cart-item-art">${svgFor(state.menu.find((entry) => entry.item_id === item.item_id)?.category_id ?? 1, item.name)}${photoFor(item.name)}</div>
         <div class="cart-item-main">
           <div class="cart-item-heading"><strong>${escapeHTML(item.name)}</strong><button class="remove-button" type="button" data-remove="${item.order_item_id}" aria-label="Remove ${escapeHTML(item.name)}">×</button></div>
           <small>${money(item.unit_price)} each</small>
@@ -288,6 +296,11 @@ function receiptMarkup(data) {
     <div class="receipt-line"><span>Change</span><strong>${money(data.payment.change_given)}</strong></div>
     <p class="receipt-thanks">Thank you for dining with us!</p>`;
 }
+
+// A missing photo is removed, so the drawing underneath shows instead.
+document.addEventListener("error", (event) => {
+  if (event.target.classList?.contains("item-photo")) event.target.remove();
+}, true);
 
 document.querySelector("#table-list").addEventListener("click", (event) => {
   const button = event.target.closest("[data-table]");
