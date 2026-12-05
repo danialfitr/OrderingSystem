@@ -137,6 +137,8 @@ def add_item(table_number, item_id, quantity):
     table_number = validate_table_number(table_number)
     amount = validate_quantity(quantity)
     item_id = _positive_integer(item_id, "Menu item ID", 2147483647)
+    if temperature not in (None, "Hot", "Cold"):
+        raise OrderError("Choose Hot or Cold.")
     with transaction() as connection:
         cursor = connection.cursor(dictionary=True)
         try:
@@ -149,6 +151,10 @@ def add_item(table_number, item_id, quantity):
             menu_item = cursor.fetchone()
             if menu_item is None or not menu_item["is_available"]:
                 raise OrderError("That menu item is not available.")
+            if menu_item["category_name"] == "Drinks":
+                temperature = temperature or "Cold"
+            else:
+                temperature = None
             order = _lock_active_order(cursor, table["table_id"])
             if order is None:
                 cursor.execute(

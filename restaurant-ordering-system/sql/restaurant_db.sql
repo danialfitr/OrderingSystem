@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   unit_price DECIMAL(8,2) NOT NULL,
   line_total DECIMAL(10,2) NOT NULL,
   note VARCHAR(200) NULL,
+  temperature ENUM('Hot','Cold') NULL,
   PRIMARY KEY (order_item_id),
   KEY idx_order_items_order (order_id),
   KEY idx_order_items_item (item_id),

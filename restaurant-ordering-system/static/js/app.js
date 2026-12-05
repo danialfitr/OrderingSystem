@@ -115,8 +115,11 @@ function renderMenu() {
         <div class="item-meta"><span>${escapeHTML(item.category_name)}</span><code>#${item.item_id}</code></div>
         <h3>${escapeHTML(item.name)}</h3>
         <div class="menu-card-bottom"><strong>${money(item.price)}</strong>
-          <button class="add-button" type="button" data-add="${item.item_id}" ${!item.is_available || !state.selectedTable ? "disabled" : ""}>
-            <span aria-hidden="true">+</span> Add
+        <span class="add group">${(item.caterogy_name === "Drinks" ? ["Hot", "Cold"] : [""]).map((temperature) => `
+          <button class="add-button" type="button" data-add="${item.item_id}" data-temperature="${temperature}" ${!item.is_available || !state.selectedTable ? "disabled" : ""}>
+            <span aria-hidden="true">+</span> ${temperature || "Add"}
+          </button>`).join("")}
+        </span>
           </button>
         </div>
         ${state.staff?.role === "manager" ? `<div class="manager-item-actions">

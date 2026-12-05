@@ -148,7 +148,9 @@ def add_order_item():
     table_number = payload.get("table_number")
     item_id = payload.get("item_id")
     quantity = payload.get("quantity", 1)
-    result = order_service.add_item(table_number, item_id, quantity)
+    result = order_service.add_item(
+        table_number, item_id, quantity, payload.get("temperature")
+    )
     return jsonify(_json_value(result))
 
 
