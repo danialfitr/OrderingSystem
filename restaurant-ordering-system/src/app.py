@@ -70,6 +70,19 @@ def _customer_device_id():
     return device_id
 
 
+def _reset_staff_session():
+    """Clear the staff sign-in but keep this browser's customer order identity."""
+    keep = {
+        key: session[key]
+        for key in ("customer_device_id", "customer_qr_token")
+        if key in session
+    }
+    session.clear()
+    session.update(keep)
+    if keep:
+        session.permanent = True
+
+
 def _resolve_customer_token(payload=None):
     """Read the table QR token from request args, JSON payload, or session."""
     token = None
@@ -133,14 +146,14 @@ def login():
     user = auth.authenticate(payload.get("username"), payload.get("password"))
     if user is None:
         return jsonify({"error": "Username or password is incorrect."}), 401
-    session.clear()
+    _reset_staff_session()
     session["staff"] = user
     return jsonify({"staff": user})
 
 
 @app.post("/api/logout")
 def logout():
-    session.clear()
+    _reset_staff_session()
     return jsonify({"staff": None})
 
 
