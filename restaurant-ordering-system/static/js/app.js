@@ -36,7 +36,7 @@ const photoFor = (itemName) => {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-  return `<img class="item-photo" src="/static/images/${slug}.jpg" alt="${itemName}">`;
+  return `<img class="item-photo" src="/static/images/${slug}.jpg" alt="${escapeHTML(itemName)}">`;
 };
 const money = (value) => `RM ${Number(value || 0).toFixed(2)}`;
 
@@ -115,12 +115,11 @@ function renderMenu() {
         <div class="item-meta"><span>${escapeHTML(item.category_name)}</span><code>#${item.item_id}</code></div>
         <h3>${escapeHTML(item.name)}</h3>
         <div class="menu-card-bottom"><strong>${money(item.price)}</strong>
-        <span class="add group">${(item.caterogy_name === "Drinks" ? ["Hot", "Cold"] : [""]).map((temperature) => `
-          <button class="add-button" type="button" data-add="${item.item_id}" data-temperature="${temperature}" ${!item.is_available || !state.selectedTable ? "disabled" : ""}>
-            <span aria-hidden="true">+</span> ${temperature || "Add"}
-          </button>`).join("")}
-        </span>
-          </button>
+          <span class="add group">${(item.category_name === "Drinks" ? ["Hot", "Cold"] : [""]).map((temperature) => `
+            <button class="add-button" type="button" data-add="${item.item_id}" data-temperature="${temperature}" ${!item.is_available || !state.selectedTable ? "disabled" : ""}>
+              <span aria-hidden="true">+</span> ${temperature || "Add"}
+            </button>`).join("")}
+          </span>
         </div>
         ${state.staff?.role === "manager" ? `<div class="manager-item-actions">
           <button type="button" data-edit-item="${item.item_id}">Edit</button>
@@ -145,7 +144,7 @@ function renderOrder() {
       <article class="cart-item">
         <div class="cart-item-art">${svgFor(state.menu.find((entry) => entry.item_id === item.item_id)?.category_id ?? 1, item.name)}${photoFor(item.name)}</div>
         <div class="cart-item-main">
-          <div class="cart-item-heading"><strong>${escapeHTML(item.name)}</strong><button class="remove-button" type="button" data-remove="${item.order_item_id}" aria-label="Remove ${escapeHTML(item.name)}">×</button></div>
+          <div class="cart-item-heading"><strong>${escapeHTML(item.name)}${item.temperature ? ` (${item.temperature})` : ""}</strong><button class="remove-button" type="button" data-remove="${item.order_item_id}" aria-label="Remove ${escapeHTML(item.name)}">×</button></div>
           <small>${money(item.unit_price)} each</small>
           <div class="cart-item-bottom">
             <div class="quantity-control">
@@ -287,8 +286,7 @@ function updateStaffUi() {
 function receiptMarkup(data) {
   const order = data.order;
   const bill = data.bill;
-  const items = data.items.map((item) => `<div class="receipt-line"><span>${escapeHTML(item.name)} × ${item.quantity}${item.note ? `<br><small>Note: ${escapeHTML(item.note)}</small>` : ""}</span><strong>${money(item.line_total)}</strong></div>`).join("");
-  return `<div class="receipt-meta"><span>Order number</span><strong>#${order.order_id}</strong></div>
+  const items = data.items.map((item) => `<div class="receipt-line"><span>${escapeHTML(item.name)}${item.temperature ? ` (${item.temperature})` : ""} × ${item.quantity}${item.note ? `<br><small>Note: ${escapeHTML(item.note)}</small>` : ""}</span><strong>${money(item.line_total)}</strong></div>`).join("");  return `<div class="receipt-meta"><span>Order number</span><strong>#${order.order_id}</strong></div>
     <div class="receipt-meta"><span>Table</span><strong>${state.selectedTable}</strong></div>
     <div class="receipt-meta"><span>Paid at</span><strong>${escapeHTML(order.paid_at || "")}</strong></div>
     <div class="receipt-divider"></div>${items}<div class="receipt-divider"></div>
@@ -338,7 +336,7 @@ document.querySelector("#menu-grid").addEventListener("click", async (event) => 
       if (!state.selectedTable) throw new Error("Select a table before adding menu items.");
       const result = await api("/api/order/items", {
         method: "POST",
-        body: JSON.stringify({ table_number: state.selectedTable, item_id: Number(addButton.dataset.add), quantity: 1 })
+        body: JSON.stringify({ table_number: state.selectedTable, item_id: Number(addButton.dataset.add), quantity: 1, temperature: addButton.dataset.temperature || null })
       });
       setCurrentOrder(result);
       await loadTables();

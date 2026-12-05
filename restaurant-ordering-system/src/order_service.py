@@ -132,7 +132,7 @@ def _lock_table_id(cursor, table_id):
         raise OrderError("That table does not exist.")
 
 
-def add_item(table_number, item_id, quantity):
+def add_item(table_number, item_id, quantity, temperature=None):
     """Add a menu item, snapshotting its current price on the order line."""
     table_number = validate_table_number(table_number)
     amount = validate_quantity(quantity)
@@ -144,13 +144,16 @@ def add_item(table_number, item_id, quantity):
         try:
             table = _lock_table(cursor, table_number)
             cursor.execute(
-                "SELECT item_id, price, is_available FROM menu_items "
-                "WHERE item_id = %s FOR UPDATE",
+                "SELECT mi.item_id, mi.price, mi.is_available, c.name AS category_name "
+                "FROM menu_items AS mi "
+                "JOIN categories AS c ON c.category_id = mi.category_id "
+                "WHERE mi.item_id = %s FOR UPDATE",
                 (item_id,),
             )
             menu_item = cursor.fetchone()
             if menu_item is None or not menu_item["is_available"]:
                 raise OrderError("That menu item is not available.")
+            # Only drinks have a temperature; a drink defaults to Cold.
             if menu_item["category_name"] == "Drinks":
                 temperature = temperature or "Cold"
             else:
@@ -174,8 +177,8 @@ def add_item(table_number, item_id, quantity):
 
             cursor.execute(
                 "SELECT order_item_id, quantity FROM order_items "
-                "WHERE order_id = %s AND item_id = %s FOR UPDATE",
-                (order_id, item_id),
+                "WHERE order_id = %s AND item_id = %s AND temperature <=> %s FOR UPDATE",
+                (order_id, item_id, temperature),
             )
             existing_line = cursor.fetchone()
             if existing_line is not None:
@@ -194,9 +197,9 @@ def add_item(table_number, item_id, quantity):
                 line_total = price * amount
                 cursor.execute(
                     "INSERT INTO order_items "
-                    "(order_id, item_id, quantity, unit_price, line_total) "
-                    "VALUES (%s, %s, %s, %s, %s)",
-                    (order_id, item_id, amount, price, line_total),
+                    "(order_id, item_id, quantity, unit_price, line_total, temperature) "
+                    "VALUES (%s, %s, %s, %s, %s, %s)",
+                    (order_id, item_id, amount, price, line_total, temperature),
                 )
             refresh_order_totals(connection, order_id)
         finally:
