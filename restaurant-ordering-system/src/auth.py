@@ -5,7 +5,7 @@ import hmac
 
 from .db import fetch_one
 
-ALLOWED_ROLES = ("cashier", "manager")
+ALLOWED_ROLES = ("cashier", "manager", "kitchen")
 
 
 def hash_password(password):

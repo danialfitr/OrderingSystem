@@ -21,6 +21,8 @@
     </a>
     <div class="topbar-actions">
       <span class="open-indicator"><i></i> RESTAURANT OPEN</span>
+      <a class="staff-button nav-link-button" href="/customer">Customer QR</a>
+      <a id="kitchen-nav-link" class="staff-button nav-link-button" href="/kitchen" hidden>Kitchen Display</a>
       <button id="staff-button" class="staff-button" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.5-4 3-6 7-6s6.5 2 7 6"/></svg>
         <span id="staff-label">Staff sign in</span>
@@ -72,6 +74,7 @@
           <div><p class="eyebrow">TABLE ORDER</p><h2 id="order-heading">Your order <span id="order-number" class="order-pill">—</span></h2></div>
           <button id="cancel-order" class="quiet-button manager-only" type="button" hidden>Cancel order</button>
         </div>
+        <div id="table-order-tabs" class="table-order-tabs" hidden></div>
         <div id="cart-items" class="cart-items" aria-live="polite">
           <div class="empty-cart"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M20 31h80l-8 48H28l-8-48Z" fill="#f3e7d8"/><path d="M36 31c0-16 10-25 24-25s24 9 24 25" fill="none" stroke="#d8b99a" stroke-width="5"/><path d="M15 81h90" stroke="#c8a88a" stroke-width="4"/></svg><strong>No items yet</strong><span>Select a table, then add menu items.</span></div>
         </div>
@@ -92,7 +95,7 @@
     </div>
   </main>
 
-  <footer class="site-footer"><span>Table &amp; Thyme <i>·</i> CSF21803 course project</span><span>Direct table selection · No QR workflow</span></footer>
+  <footer class="site-footer"><span>Table &amp; Thyme <i>·</i> CSF21803 course project</span><span>QR Customer Ordering · Kitchen Display · Staff POS</span></footer>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <dialog id="staff-dialog" class="modal">
@@ -124,6 +127,10 @@
         <section class="manager-block">
           <div class="manager-block-heading"><h3>Active orders</h3><button id="refresh-orders" class="quiet-button" type="button">Refresh</button></div>
           <div id="active-orders" class="active-orders"><p class="muted">No active orders.</p></div>
+        </section>
+        <section class="manager-block">
+          <div class="manager-block-heading"><h3>Table QR links</h3></div>
+          <div id="qr-links-list" class="qr-links-list"><p class="muted">Loading table QR tokens…</p></div>
         </section>
         <button id="logout-button" class="secondary-button full-button" type="button">Sign out</button>
       </div>

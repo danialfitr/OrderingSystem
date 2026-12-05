@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#252a2d">
+  <meta name="description" content="Scan your table QR code to browse the menu, place an order, and track preparation status live.">
+  <title>Table &amp; Thyme | Customer Ordering</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/customer.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/customer" aria-label="Table and Thyme customer ordering">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M24 5C15.7 5 9 11.7 9 20c0 11.2 15 23 15 23s15-11.8 15-23C39 11.7 32.3 5 24 5Z" fill="currentColor"/><path d="M24 13v15m-6-9c0 3.3 2.7 6 6 6m6-6c0 3.3-2.7 6-6 6" fill="none" stroke="#fff7ed" stroke-linecap="round" stroke-width="2.4"/></svg>
+      </span>
+      <span class="brand-copy"><strong>Table <i>&amp;</i> Thyme</strong><small>QR TABLE ORDERING</small></span>
+    </a>
+    <div class="topbar-actions">
+      <span id="customer-table-badge" class="table-badge" hidden>Table —</span>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section id="qr-token-section" class="table-section token-gate" hidden>
+      <div class="token-gate-card">
+        <p class="eyebrow">TABLE QR REQUIRED</p>
+        <h1>Scan your table QR code to order</h1>
+        <p class="intro-copy">Each table has a unique QR code so your device only sees and manages your own order. If your camera cannot scan the QR, enter the table QR code printed on the table stand below.</p>
+        <form id="token-form" class="token-form">
+          <input id="token-input" name="token" type="text" maxlength="64" placeholder="e.g. tbl-05-1a9d4f2e" required autocomplete="off">
+          <button class="primary-button" type="submit">Open table menu</button>
+        </form>
+        <p id="token-error" class="change-preview is-error" hidden></p>
+      </div>
+    </section>
+
+    <div id="customer-workspace" hidden>
+      <section class="intro-row">
+        <div>
+          <p class="eyebrow">SELF-SERVICE QR MENU · <span id="customer-table-heading">TABLE</span></p>
+          <h1>Order straight from your table.</h1>
+          <p class="intro-copy">Your order is private to this device and updates live while our kitchen prepares it.</p>
+        </div>
+        <div class="today-note"><span class="today-star">✳</span><span>Live order<br><strong>auto-updating</strong></span></div>
+      </section>
+
+      <div class="workspace-grid">
+        <section class="menu-section" aria-labelledby="menu-heading">
+          <div class="menu-head">
+            <div><p class="eyebrow">TODAY'S SELECTIONS</p><h2 id="menu-heading">Our menu <span id="menu-count"></span></h2></div>
+            <label class="search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+              <span class="visually-hidden">Search menu</span><input id="menu-search" type="search" placeholder="Search the menu…" autocomplete="off">
+            </label>
+          </div>
+          <nav id="category-tabs" class="category-tabs" aria-label="Filter menu by category">
+            <button type="button" class="category-tab is-active" data-category="all" aria-pressed="true">All items</button>
+            <button type="button" class="category-tab" data-category="1" aria-pressed="false">Food</button>
+            <button type="button" class="category-tab" data-category="2" aria-pressed="false">Drinks</button>
+            <button type="button" class="category-tab" data-category="3" aria-pressed="false">Dessert</button>
+          </nav>
+          <div id="menu-grid" class="menu-grid" aria-live="polite"><div class="loading">Preparing today’s menu…</div></div>
+          <p id="menu-empty" class="empty-message" hidden>No menu items match. Try another search.</p>
+        </section>
+
+        <aside class="order-panel" aria-labelledby="order-heading">
+          <div class="order-title-row">
+            <div><p class="eyebrow">MY DEVICE ORDER</p><h2 id="order-heading">Your order <span id="order-number" class="order-pill">—</span></h2></div>
+            <span id="order-status-pill" class="status-pill" hidden>Pending</span>
+          </div>
+
+          <div id="status-tracker" class="status-tracker" hidden>
+            <div class="status-step" data-step-status="Pending"><i></i><span>Pending</span></div>
+            <div class="status-step" data-step-status="Preparing"><i></i><span>Preparing</span></div>
+            <div class="status-step" data-step-status="Served"><i></i><span>Served</span></div>
+          </div>
+
+          <div id="closed-order-banner" class="closed-order-banner" hidden></div>
+
+          <div id="cart-items" class="cart-items" aria-live="polite">
+            <div class="empty-cart"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M20 31h80l-8 48H28l-8-48Z" fill="#f3e7d8"/><path d="M36 31c0-16 10-25 24-25s24 9 24 25" fill="none" stroke="#d8b99a" stroke-width="5"/><path d="M15 81h90" stroke="#c8a88a" stroke-width="4"/></svg><strong>No items yet</strong><span>Tap + Add on any item to start your order.</span></div>
+          </div>
+
+          <section class="bill-section" aria-labelledby="bill-heading">
+            <h3 id="bill-heading" class="visually-hidden">Billing breakdown</h3>
+            <div class="bill-line"><span>Subtotal</span><strong id="subtotal-value">RM 0.00</strong></div>
+            <div class="bill-line discount-line"><span>Discount <small>10% over RM 50</small></span><strong id="discount-value">− RM 0.00</strong></div>
+            <div class="bill-line"><span>Tax <small>(6%)</small></span><strong id="tax-value">RM 0.00</strong></div>
+            <div class="bill-total"><span>Total due</span><strong id="total-value">RM 0.00</strong></div>
+          </section>
+
+          <p id="customer-payment-hint" class="change-preview">Pay at the cashier counter when you are ready. Status refreshes automatically.</p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>Table &amp; Thyme <i>·</i> QR Customer Ordering</span>
+    <span>Private per-device order tracking</span>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

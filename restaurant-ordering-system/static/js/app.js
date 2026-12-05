@@ -8,11 +8,16 @@ const state = {
   order: null,
   items: [],
   bill: null,
+  tableOrders: [],
   staff: null,
   category: "all",
   search: "",
   toastTimer: null
 };
+
+const isPosStaff = () => Boolean(
+  state.staff && (state.staff.role === "cashier" || state.staff.role === "manager")
+);
 
 const svgFor = (categoryId, itemName) => {
   const name = itemName.toLowerCase();
@@ -70,11 +75,22 @@ function setCurrentOrder(data) {
   state.order = data.order;
   state.items = data.items || [];
   state.bill = data.bill || null;
+  state.tableOrders = data.table_orders || [];
   renderOrder();
 }
 
 function renderTables() {
   const list = document.querySelector("#table-list");
+  if (!state.staff) {
+    list.innerHTML = `<div class="staff-gate-notice"><span>Sign in as <strong>cashier</strong> or <strong>manager</strong> to manage tables and payments.</span><button type="button" class="primary-button" data-open-login="1">Staff sign in</button></div>`;
+    document.querySelector("#table-status-label").textContent = "Staff sign in required";
+    return;
+  }
+  if (state.staff.role === "kitchen") {
+    list.innerHTML = `<div class="staff-gate-notice"><span>Signed in as <strong>kitchen</strong> staff. Use the Kitchen Display to prepare orders.</span><a class="primary-button nav-link-cta" href="/kitchen">Open Kitchen Display</a></div>`;
+    document.querySelector("#table-status-label").textContent = "Kitchen role active";
+    return;
+  }
   list.innerHTML = state.tables.map((table) => {
     const selected = Number(table.table_number) === Number(state.selectedTable);
     const occupied = table.status === "Occupied";
@@ -116,7 +132,7 @@ function renderMenu() {
         <h3>${escapeHTML(item.name)}</h3>
         <div class="menu-card-bottom"><strong>${money(item.price)}</strong>
           <span class="add group">${(item.category_name === "Drinks" ? ["Hot", "Cold"] : [""]).map((temperature) => `
-            <button class="add-button" type="button" data-add="${item.item_id}" data-temperature="${temperature}" ${!item.is_available || !state.selectedTable ? "disabled" : ""}>
+            <button class="add-button" type="button" data-add="${item.item_id}" data-temperature="${temperature}" ${!item.is_available || !state.selectedTable || !isPosStaff() ? "disabled" : ""}>
               <span aria-hidden="true">+</span> ${temperature || "Add"}
             </button>`).join("")}
           </span>
@@ -135,6 +151,18 @@ function renderOrder() {
   const orderId = state.order?.order_id;
   document.querySelector("#order-number").textContent = orderId ? `#${orderId}` : "—";
   document.querySelector("#cancel-order").hidden = !(orderId && state.staff?.role === "manager");
+  const orderTabs = document.querySelector("#table-order-tabs");
+  if (state.tableOrders.length > 1) {
+    orderTabs.hidden = false;
+    orderTabs.innerHTML = state.tableOrders.map((entry) => `
+      <button type="button" class="table-order-tab${entry.order_id === orderId ? " is-active" : ""}" data-select-order="${entry.order_id}">
+        #${entry.order_id} · ${escapeHTML(entry.status)}
+      </button>
+    `).join("");
+  } else {
+    orderTabs.hidden = true;
+    orderTabs.innerHTML = "";
+  }
   if (!state.selectedTable) {
     cart.innerHTML = `<div class="empty-cart"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M20 31h80l-8 48H28l-8-48Z" fill="#f3e7d8"/><path d="M36 31c0-16 10-25 24-25s24 9 24 25" fill="none" stroke="#d8b99a" stroke-width="5"/><path d="M15 81h90" stroke="#c8a88a" stroke-width="4"/></svg><strong>Select a table first</strong><span>Your order will be saved to that table.</span></div>`;
   } else if (state.items.length === 0) {
@@ -163,7 +191,7 @@ function renderOrder() {
   document.querySelector("#tax-value").textContent = money(bill.tax);
   document.querySelector("#total-value").textContent = money(bill.total);
   document.querySelector("#pay-total").textContent = money(bill.total);
-  const canPay = Boolean(state.staff && state.items.length);
+  const canPay = Boolean(isPosStaff() && state.items.length);
   document.querySelector("#cash-paid").disabled = !canPay;
   document.querySelector("#pay-button").disabled = !canPay;
   updateChangePreview();
@@ -181,7 +209,7 @@ function updateChangePreview() {
   }
   const raw = input.value.trim();
   if (!raw) {
-    message.textContent = "Enter the cash received to preview change.";
+    message.textContent = "Leave blank for exact payment, or enter cash received for change.";
     message.classList.remove("is-error");
     return;
   }
@@ -215,12 +243,13 @@ async function loadMenu() {
   renderMenu();
 }
 
-async function selectTable(tableNumber) {
+async function selectTable(tableNumber, orderId = null) {
   state.selectedTable = Number(tableNumber);
   renderTables();
   renderMenu();
   try {
-    const data = await api(`/api/order?table_number=${encodeURIComponent(tableNumber)}`);
+    const query = orderId ? `&order_id=${encodeURIComponent(orderId)}` : "";
+    const data = await api(`/api/order?table_number=${encodeURIComponent(tableNumber)}${query}`);
     setCurrentOrder(data);
   } catch (error) {
     toast(error.message, true);
@@ -230,7 +259,9 @@ async function selectTable(tableNumber) {
 async function refreshSelectedOrder() {
   if (state.selectedTable === null) return;
   await loadTables();
-  const data = await api(`/api/order?table_number=${encodeURIComponent(state.selectedTable)}`);
+  const orderId = state.order?.order_id;
+  const query = orderId ? `&order_id=${encodeURIComponent(orderId)}` : "";
+  const data = await api(`/api/order?table_number=${encodeURIComponent(state.selectedTable)}${query}`);
   setCurrentOrder(data);
 }
 
@@ -253,6 +284,26 @@ async function refreshActiveOrders() {
   }).join("");
 }
 
+function renderQrLinks() {
+  const container = document.querySelector("#qr-links-list");
+  if (!container || state.staff?.role !== "manager") return;
+  if (!state.tables.length) {
+    container.innerHTML = '<p class="muted">No tables loaded.</p>';
+    return;
+  }
+  container.innerHTML = state.tables.map((table) => {
+    const token = table.qr_token || "";
+    const url = `${window.location.origin}/customer?token=${encodeURIComponent(token)}`;
+    return `<div class="qr-link-row">
+      <div><strong>Table ${table.table_number}</strong><code>${escapeHTML(token)}</code></div>
+      <div class="active-order-actions">
+        <a href="/customer?token=${encodeURIComponent(token)}" target="_blank" rel="noopener">Open</a>
+        <button type="button" data-copy-qr="${escapeHTML(url)}">Copy URL</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
 function showStaffDialog() {
   const manager = state.staff?.role === "manager";
   document.querySelector("#login-view").hidden = Boolean(state.staff);
@@ -261,8 +312,9 @@ function showStaffDialog() {
     document.querySelector("#manager-welcome").textContent = `Signed in as ${state.staff.username} (manager).`;
     refreshActiveOrders().catch((error) => toast(error.message, true));
     loadMenu().catch((error) => toast(error.message, true));
+    renderQrLinks();
   } else if (state.staff) {
-    document.querySelector("#manager-welcome").textContent = `Signed in as ${state.staff.username} (cashier).`;
+    document.querySelector("#manager-welcome").textContent = `Signed in as ${state.staff.username} (${state.staff.role}).`;
   }
   document.querySelectorAll(".manager-block").forEach((section) => {
     section.hidden = !manager;
@@ -279,6 +331,11 @@ function updateStaffUi() {
     ? `${state.staff.username} · ${state.staff.role}`
     : "Staff sign in";
   document.querySelector("#staff-button").classList.toggle("is-signed-in", Boolean(state.staff));
+  const kitchenLink = document.querySelector("#kitchen-nav-link");
+  if (kitchenLink) {
+    kitchenLink.hidden = !(state.staff && (state.staff.role === "kitchen" || state.staff.role === "manager"));
+  }
+  renderTables();
   renderMenu();
   renderOrder();
 }
@@ -305,8 +362,20 @@ document.addEventListener("error", (event) => {
 }, true);
 
 document.querySelector("#table-list").addEventListener("click", (event) => {
+  const openLogin = event.target.closest("[data-open-login]");
+  if (openLogin) {
+    showStaffDialog();
+    return;
+  }
   const button = event.target.closest("[data-table]");
   if (button) selectTable(button.dataset.table);
+});
+
+document.querySelector("#table-order-tabs").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-select-order]");
+  if (button && state.selectedTable) {
+    selectTable(state.selectedTable, button.dataset.selectOrder);
+  }
 });
 
 document.querySelector("#category-tabs").addEventListener("click", (event) => {
@@ -413,8 +482,9 @@ document.querySelector("#cart-items").addEventListener("change", async (event) =
 
 document.querySelector("#cash-paid").addEventListener("input", updateChangePreview);
 document.querySelector("#pay-button").addEventListener("click", async () => {
-  const value = document.querySelector("#cash-paid").value.trim();
-  if (!value || !Number.isFinite(Number(value))) {
+  const raw = document.querySelector("#cash-paid").value.trim();
+  const value = raw || Number(state.bill?.total || 0).toFixed(2);
+  if (!Number.isFinite(Number(value)) || Number(value) <= 0) {
     toast("Enter a valid cash amount.", true);
     return;
   }
@@ -427,7 +497,7 @@ document.querySelector("#pay-button").addEventListener("click", async () => {
     document.querySelector("#receipt-dialog").showModal();
     document.querySelector("#cash-paid").value = "";
     await refreshSelectedOrder();
-    toast("Payment recorded and table released.");
+    toast("Payment complete! Order finished and table released.");
   } catch (error) {
     toast(error.message, true);
   }
@@ -456,10 +526,18 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
     });
     state.staff = data.staff;
     formElement.reset();
-    updateStaffUi();
     document.querySelector("#staff-dialog").close();
+    if (state.staff.role === "kitchen") {
+      window.location.href = "/kitchen";
+      return;
+    }
+    updateStaffUi();
     toast(`Signed in as ${state.staff.role}.`);
-    if (state.staff.role === "manager") await loadMenu();
+    if (isPosStaff()) await loadTables();
+    if (state.staff.role === "manager") {
+      await loadMenu();
+      renderQrLinks();
+    }
   } catch (error) {
     toast(error.message, true);
   }
@@ -469,12 +547,29 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   try {
     await api("/api/logout", { method: "POST" });
     state.staff = null;
+    state.tables = [];
+    state.selectedTable = null;
+    state.order = null;
+    state.items = [];
+    state.bill = null;
+    state.tableOrders = [];
     updateStaffUi();
     await loadMenu();
     document.querySelector("#staff-dialog").close();
     toast("Signed out.");
   } catch (error) {
     toast(error.message, true);
+  }
+});
+
+document.querySelector("#qr-links-list").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy-qr]");
+  if (!button) return;
+  try {
+    await navigator.clipboard.writeText(button.dataset.copyQr);
+    toast("Table QR URL copied.");
+  } catch {
+    toast("Copy failed. Use the Open link instead.", true);
   }
 });
 
@@ -545,18 +640,18 @@ document.querySelectorAll("dialog.modal").forEach((dialog) => {
 
 async function initialize() {
   try {
-    const [tableData, menuData, staffData] = await Promise.all([
-      api("/api/tables"), api("/api/menu"), api("/api/me")
+    const [menuData, staffData] = await Promise.all([
+      api("/api/menu"), api("/api/me")
     ]);
-    state.tables = tableData.tables;
     state.categories = menuData.categories;
     state.menu = menuData.items;
     state.staff = staffData.staff;
-    renderTables();
     renderCategories();
-    renderMenu();
-    renderOrder();
     updateStaffUi();
+    if (isPosStaff()) {
+      await loadTables();
+      if (state.staff.role === "manager") renderQrLinks();
+    }
   } catch (error) {
     document.querySelector("#table-list").innerHTML = `<p class="load-error">${escapeHTML(error.message)} Start MariaDB and check DB settings.</p>`;
     document.querySelector("#menu-grid").innerHTML = '<p class="load-error">Could not load menu data.</p>';

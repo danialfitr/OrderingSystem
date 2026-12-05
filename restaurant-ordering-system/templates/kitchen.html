@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#252a2d">
+  <meta name="description" content="Kitchen Display System for live restaurant order preparation.">
+  <title>Table &amp; Thyme | Kitchen Display</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/kitchen.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/kitchen" aria-label="Table and Thyme kitchen display">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M24 5C15.7 5 9 11.7 9 20c0 11.2 15 23 15 23s15-11.8 15-23C39 11.7 32.3 5 24 5Z" fill="currentColor"/><path d="M24 13v15m-6-9c0 3.3 2.7 6 6 6m6-6c0 3.3-2.7 6-6 6" fill="none" stroke="#fff7ed" stroke-linecap="round" stroke-width="2.4"/></svg>
+      </span>
+      <span class="brand-copy"><strong>Table <i>&amp;</i> Thyme</strong><small>KITCHEN DISPLAY</small></span>
+    </a>
+    <div class="topbar-actions">
+      <a class="staff-button nav-link-button" href="/">POS Counter</a>
+      <button id="kitchen-logout" class="staff-button" type="button" hidden>
+        <span id="kitchen-user-label">Sign out</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section id="kitchen-login-section" class="table-section token-gate" hidden>
+      <div class="token-gate-card">
+        <p class="eyebrow">KITCHEN ACCESS</p>
+        <h1>Sign in to Kitchen Display</h1>
+        <p class="intro-copy">Sign in with your <strong>kitchen</strong> or <strong>manager</strong> account to view live incoming orders and update preparation status.</p>
+        <form id="kitchen-login-form" class="stack-form">
+          <label>Username<input name="username" required maxlength="50" autocomplete="username" placeholder="kitchen"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="primary-button" type="submit">Sign in to Kitchen</button>
+        </form>
+        <p id="kitchen-login-error" class="change-preview is-error" hidden></p>
+      </div>
+    </section>
+
+    <section id="kitchen-board-section" hidden>
+      <div class="intro-row">
+        <div>
+          <p class="eyebrow">LIVE KITCHEN QUEUE</p>
+          <h1>Incoming table orders</h1>
+          <p class="intro-copy">Orders refresh automatically every 5 seconds. Advance items from Pending → Preparing → Served.</p>
+        </div>
+        <div class="kitchen-controls">
+          <span id="kitchen-sync-label" class="muted">Synced just now</span>
+          <button id="kitchen-refresh" class="secondary-button" type="button">Refresh now</button>
+        </div>
+      </div>
+
+      <nav id="kitchen-filter-tabs" class="category-tabs" aria-label="Filter kitchen orders">
+        <button type="button" class="category-tab is-active" data-filter="all" aria-pressed="true">All active</button>
+        <button type="button" class="category-tab" data-filter="Pending" aria-pressed="false">Pending</button>
+        <button type="button" class="category-tab" data-filter="Preparing" aria-pressed="false">Preparing</button>
+        <button type="button" class="category-tab" data-filter="Served" aria-pressed="false">Served</button>
+      </nav>
+
+      <div id="kitchen-grid" class="kitchen-grid" aria-live="polite">
+        <div class="loading">Loading kitchen queue…</div>
+      </div>
+      <p id="kitchen-empty" class="empty-message" hidden>No orders in this status right now.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Table &amp; Thyme <i>·</i> Kitchen Display System</span>
+    <span>Auto-refreshing every 5 seconds</span>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

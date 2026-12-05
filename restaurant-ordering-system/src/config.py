@@ -37,3 +37,9 @@ MIN_QUANTITY = 1
 MAX_QUANTITY = 50
 ACTIVE_ORDER_STATUSES = ("Pending", "Preparing", "Served")
 ORDER_STATUSES = ("Pending", "Preparing", "Served", "Paid", "Cancelled")
+KITCHEN_TRANSITIONS = {
+    "Pending": ("Preparing",),
+    "Preparing": ("Served",),
+}
+SESSION_LIFETIME_DAYS = 7
+AUTO_MIGRATE_DB = os.environ.get("AUTO_MIGRATE_DB", "true").lower() == "true"

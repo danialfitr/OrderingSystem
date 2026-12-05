@@ -1,19 +1,23 @@
 # Restaurant Ordering & Table Management System
 
 A CSF21803 undergraduate project using Python, Flask, vanilla JavaScript, and
-MariaDB/MySQL. Staff choose a table directly by table number, add menu items,
-track the table's order, accept cash, and manage menu availability and order
-status. There is no QR code or QR-token workflow.
+MariaDB/MySQL. Supports QR-token customer ordering (`/customer?token=...`) with
+per-device order isolation, a live Kitchen Display (`/kitchen`), and a Staff
+Counter POS (`/`) for cashiers and managers.
 
 ## Features
 
-- Direct selection of Tables 1 through 10 and live Available/Occupied status.
-- Menu category filters, name search, and availability-aware menu cards.
-- Persistent MariaDB orders with quantity changes, item removal, and price
-  snapshots at the time each item is added.
-- Manager login, menu add/edit/availability controls, and active order status
-  controls.
-- Cashier or manager payment with change calculation and printable receipt.
+- QR-token customer ordering (`/customer?token=<qr_token>`) with per-device
+  order isolation (`orders.device_token` + HttpOnly session cookie) so each
+  phone only sees and modifies its own order, with live 5-second status polling.
+- Dedicated Kitchen Display (`/kitchen`) for `kitchen` and `manager` roles
+  showing table number, items, quantities, `Hot`/`Cold` temperature, food notes,
+  order time, and `Pending` → `Preparing` → `Served` workflow.
+- Staff POS (`/`) for `cashier` and `manager` roles with Tables 1–10 status,
+  item notes, cash payment with change calculation, and printable receipt.
+- Menu category filters, name search, item photos, and availability-aware cards.
+- Manager login, menu add/edit/availability controls, table QR link viewer, and
+  active order cancellation/status controls.
 - Transactional order/payment changes and parameterized SQL statements.
 - Quantity limits of 1 through 50, validation messages, and server-side billing.
 
@@ -44,23 +48,16 @@ restaurant-ordering-system/
 
 ## Database schema and seed notes
 
-`sql/restaurant_db.sql` creates the requested six tables and their foreign keys
-with the specified column names and data types, then seeds the three
-categories, the 15 named menu items, Tables 1-10, and the manager account.
-Example menu prices are used because individual prices were not provided in
-the project brief. `qr_token` exists only to satisfy the supplied table schema;
-the application does not select, display, generate, or use QR tokens.
-
-The seed menu prices/categories match the currently supplied
-`restaurant_db` values; the brief specifies menu names but not prices.
-The manager seed hash in the brief corresponds to password `admin123`.
-Change it and the session secret before deployment. An optional cashier can be
-created from the MariaDB prompt, for example:
-
-```sql
-INSERT INTO users (username, password_hash, role)
-VALUES ('cashier1', SHA2('cashier123', 256), 'cashier');
-```
+`sql/restaurant_db.sql` creates the six tables and their foreign keys, then
+seeds the three categories, the 15 named menu items, Tables 1-10 with unique
+`qr_token` values (`tbl-01-...` through `tbl-10-...`), and three uniform staff
+accounts (`manager`, `cashier`, `kitchen` — all using password `password123`).
+On startup (and on first request), `src/schema_sync.py` also automatically
+creates `restaurant_db` if missing, adds any new columns/indexes, updates the
+`users.role` enum, syncs table `qr_token` values, and ensures the uniform staff
+accounts exist—so XAMPP MySQL and teammates pulling from Git stay in sync
+without manual SQL imports (disable via `AUTO_MIGRATE_DB=false` if needed).
+Change all default passwords and `RESTAURANT_SECRET_KEY` before production deployment.
 
 ## Billing rules
 
@@ -115,9 +112,10 @@ VALUES ('cashier1', SHA2('cashier123', 256), 'cashier');
    python -m src.app
    ```
 
-6. Open <http://127.0.0.1:5000>. Sign in using the manager account:
-   username `manager`, password `admin123`. Stop the local server with
-   `Ctrl+C`.
+6. Open <http://127.0.0.1:5000> for Staff POS, <http://127.0.0.1:5000/kitchen>
+   for Kitchen Display, or <http://127.0.0.1:5000/customer?token=tbl-01-9f4a2c8e>
+   for Customer QR ordering. Seeded staff accounts (all password `password123`):
+   `manager`, `cashier`, `kitchen`. Stop the local server with `Ctrl+C`.
 
 ## Free online demo deployment (Render + TiDB Cloud Starter)
 

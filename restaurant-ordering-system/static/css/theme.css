@@ -33,5 +33,13 @@
 
   /* Dividers */
   [data-theme="dark"] :is(.cart-item, .bill-section, .bill-total, .manager-item-actions, .manager-block, .active-order-row,
-    .receipt-content, .receipt-divider, .receipt-total) { border-color: var(--line); }
+    .receipt-content, .receipt-divider, .receipt-total, .qr-link-row, .kitchen-card-head) { border-color: var(--line); }
+
+  /* Customer QR & Kitchen dark surfaces */
+  [data-theme="dark"] :is(.kitchen-card, .staff-gate-notice, .token-form input, .table-order-tab:not(.is-active)) {
+    background: var(--paper); border-color: var(--line); color: var(--ink);
+  }
+  [data-theme="dark"] :is(.status-tracker, .kitchen-item, .qr-link-row code) { background: #2c3132; color: var(--ink); }
+  [data-theme="dark"] .qr-link-row a { background: #2c3132; border-color: var(--line); color: #f0ad57; }
+  [data-theme="dark"] .kitchen-note { color: #f4b27f; }
 }

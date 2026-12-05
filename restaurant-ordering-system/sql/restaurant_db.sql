@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS restaurant_tables (
 CREATE TABLE IF NOT EXISTS orders (
   order_id INT NOT NULL AUTO_INCREMENT,
   table_id INT NOT NULL,
+  device_token VARCHAR(64) NULL,
   status ENUM('Pending','Preparing','Served','Paid','Cancelled')
     NOT NULL DEFAULT 'Pending',
   subtotal DECIMAL(10,2) NOT NULL,
@@ -49,6 +50,7 @@ CREATE TABLE IF NOT EXISTS orders (
   paid_at DATETIME NULL,
   PRIMARY KEY (order_id),
   KEY idx_orders_table_status (table_id, status),
+  KEY idx_orders_table_device_status (table_id, device_token, status),
   CONSTRAINT fk_orders_table
     FOREIGN KEY (table_id) REFERENCES restaurant_tables (table_id)
 ) ENGINE=InnoDB;
@@ -75,7 +77,7 @@ CREATE TABLE IF NOT EXISTS users (
   user_id INT NOT NULL AUTO_INCREMENT,
   username VARCHAR(50) NOT NULL,
   password_hash CHAR(64) NOT NULL,
-  role ENUM('cashier','manager') NOT NULL,
+  role ENUM('cashier','manager','kitchen') NOT NULL,
   PRIMARY KEY (user_id),
   UNIQUE KEY uq_users_username (username)
 ) ENGINE=InnoDB;
@@ -106,21 +108,24 @@ ON DUPLICATE KEY UPDATE
   item_id = menu_items.item_id;
 
 INSERT INTO restaurant_tables (table_id, table_number, qr_token, status) VALUES
-  (1, 1, 'unused-table-seed-01', 'Available'),
-  (2, 2, 'unused-table-seed-02', 'Available'),
-  (3, 3, 'unused-table-seed-03', 'Available'),
-  (4, 4, 'unused-table-seed-04', 'Available'),
-  (5, 5, 'unused-table-seed-05', 'Available'),
-  (6, 6, 'unused-table-seed-06', 'Available'),
-  (7, 7, 'unused-table-seed-07', 'Available'),
-  (8, 8, 'unused-table-seed-08', 'Available'),
-  (9, 9, 'unused-table-seed-09', 'Available'),
-  (10, 10, 'unused-table-seed-10', 'Available')
+  (1, 1, 'tbl-01-9f4a2c8e', 'Available'),
+  (2, 2, 'tbl-02-3d7b1e5a', 'Available'),
+  (3, 3, 'tbl-03-6c2f9a1d', 'Available'),
+  (4, 4, 'tbl-04-8e5a3b7c', 'Available'),
+  (5, 5, 'tbl-05-1a9d4f2e', 'Available'),
+  (6, 6, 'tbl-06-5b8c2e9a', 'Available'),
+  (7, 7, 'tbl-07-4f1e7a3c', 'Available'),
+  (8, 8, 'tbl-08-2d6b9c4f', 'Available'),
+  (9, 9, 'tbl-09-7a3c5e1b', 'Available'),
+  (10, 10, 'tbl-10-0e8f4b6d', 'Available')
 ON DUPLICATE KEY UPDATE
-  table_id = restaurant_tables.table_id;
+  qr_token = VALUES(qr_token);
 
--- The matching demo password is documented in README.md; change it after first login.
+-- Uniform demo credentials (password for all accounts: password123). Change before production.
 INSERT INTO users (username, password_hash, role) VALUES
-  ('manager', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'manager')
+  ('manager', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', 'manager'),
+  ('cashier', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', 'cashier'),
+  ('kitchen', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', 'kitchen')
 ON DUPLICATE KEY UPDATE
-  user_id = users.user_id;
+  password_hash = VALUES(password_hash),
+  role = VALUES(role);
