@@ -131,13 +131,14 @@ h1, h2, h3, p { margin-top: 0; }
 .menu-card.is-unavailable { opacity: .7; }
 .food-art { position: relative; height: 107px; display: grid; place-items: center; overflow: hidden; background: linear-gradient(140deg, #f8efe2, #fbf8f2); }
 .food-art svg { width: 125px; height: 90px; transition: transform .3s ease; }
+.food-art img { width: 100%; height: 100%; object-fit: cover; }
 .menu-card:hover .food-art svg { transform: scale(1.05) rotate(-1deg); }
 .food-art-2 { background: linear-gradient(140deg, #eaf2e9, #fbf8f2); }
 .food-art-3 { background: linear-gradient(140deg, #f4e7e0, #fbf8f2); }
 .availability-ribbon { position: absolute; right: 7px; bottom: 7px; padding: 4px 6px; color: #fff; border-radius: 4px; background: #777b76; font-size: 8px; font-weight: 700; }
 .item-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cart-item-art { position: relative; }
-.menu-card-body { padding: 11px 11px 10px; }
+.menu-card-body { padding: 15px 15px 14px; }
 .item-meta { display: flex; justify-content: space-between; color: #a17b58; font-size: 8px; font-weight: 700; }
 .item-meta code { color: #a5a49e; font: 8px "DM Sans", sans-serif; }
 .menu-card h3 { margin: 6px 0 9px; overflow: hidden; font: 700 11px/1.3 "Manrope", "Segoe UI", sans-serif; text-overflow: ellipsis; white-space: nowrap; }

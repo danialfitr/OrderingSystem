@@ -1,0 +1,37 @@
+.theme-button.staff-button { font-size: 15px; line-height: 1; }
+
+/* "screen" keeps the printed receipt light. */
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #eceae6; --soft: #b4b8b5; --canvas: #16191a; --paper: #212526; --line: #353a3b; --red: #f08a7b; --green: #6fcf8f;
+  }
+  [data-theme="dark"] body { background: var(--canvas); }
+  [data-theme="dark"] .topbar { background: #101213; }
+
+  /* Panels, cards and controls */
+  [data-theme="dark"] :is(.table-section, .menu-card, .order-panel, .modal-card, .table-tile, .today-note, .search-box,
+    .category-tab:not(.is-active), .cash-input-wrap, .quantity-control button, .secondary-button, .item-note,
+    .stack-form input, .stack-form select, .manager-item-actions button, .active-order-actions button, .add-button) {
+    background: var(--paper); border-color: var(--line);
+  }
+  [data-theme="dark"] .table-tile.is-selected { background: #3a2a1d; border-color: var(--accent); }
+  [data-theme="dark"] :is(.food-art, .cart-item-art) { background: #2c2f30; }
+  [data-theme="dark"] .add-button:hover:not(:disabled) { background: var(--accent); color: #fff; }
+  [data-theme="dark"] :is(.add-button:disabled, .pay-button:disabled, .cash-input-wrap input:disabled, .modal-close) { background: #2c3132; color: #858a87; }
+  [data-theme="dark"] :is(.remove-button, .quiet-button):hover,
+  [data-theme="dark"] :is(.manager-item-actions, .active-order-actions) button:hover,
+  [data-theme="dark"] .secondary-button:hover { background: #33383a; }
+
+  /* Text */
+  [data-theme="dark"] :is(input, select, .menu-card h3, .menu-card-bottom > strong, .table-tile strong, .empty-cart strong,
+    .cart-item-heading strong, .cart-item-bottom > strong, .quantity-control span, .bill-line > strong:not(#discount-value),
+    .bill-total, .today-note strong, .manager-block h3, .receipt-meta strong, .receipt-line strong, .receipt-total) { color: var(--ink); }
+  [data-theme="dark"] :is(.table-legend, .table-tile small, .category-tab:not(.is-active), .bill-line, .payment-area > label,
+    .secondary-button, .stack-form label, .quantity-control button, .modal-copy, .receipt-meta, .receipt-line) { color: var(--soft); }
+  [data-theme="dark"] .discount-line > strong { color: var(--green); }
+
+  /* Dividers */
+  [data-theme="dark"] :is(.cart-item, .bill-section, .bill-total, .manager-item-actions, .manager-block, .active-order-row,
+    .receipt-content, .receipt-divider, .receipt-total) { border-color: var(--line); }
+}
